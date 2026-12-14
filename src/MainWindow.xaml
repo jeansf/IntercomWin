@@ -2,24 +2,28 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="IntercomWin"
-        Width="480" Height="780"
-        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
-        ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        Width="452" SizeToContent="Height"
+        WindowStyle="None" ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        Background="#FF1A1A1C"
         FontFamily="Segoe UI Variable Text, Segoe UI"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
 
-    <Border Margin="14" CornerRadius="16" Background="#FF1A1A1C" BorderBrush="#FF2E2E33" BorderThickness="1">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.55" />
-        </Border.Effect>
-        <Grid>
+    <!-- janela "de verdade" (como a principal do SecurityWin): cantos, sombra e contorno vêm do Windows 11
+         (Native.StyleWindow). Não volte para AllowsTransparency + cartão com margem: com o StyleWindow o Windows
+         desenha um contorno em volta da margem transparente, fora do cartão. -->
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="0" ResizeBorderThickness="0" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
+
+    <Border Background="#FF1A1A1C">
+        <Grid Margin="0,0,0,18">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <!-- cabeçalho (arrastável) -->
@@ -118,13 +122,27 @@
             </Grid>
 
             <!-- histórico: título -->
-            <Grid Grid.Row="4" Margin="24,20,16,8">
-                <TextBlock Text="ÚLTIMAS CHAMADAS" Style="{StaticResource SectionTitle}" />
-                <Button x:Name="ClearBtn" Style="{StaticResource LinkBtn}" Content="Limpar" HorizontalAlignment="Right" Click="Clear_Click" />
+            <!-- clique no título recolhe/abre a lista (a janela encolhe junto; lembrado em "historicoAberto") -->
+            <Grid x:Name="HistoryHeader" Grid.Row="4" Margin="20,16,16,0" Height="34" Background="Transparent" Cursor="Hand"
+                  MouseLeftButtonUp="HistoryHeader_Click" ToolTip="Mostrar ou esconder as últimas chamadas">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0">
+                    <TextBlock x:Name="HistoryChevron" Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10"
+                               Foreground="#FF8E8E93" VerticalAlignment="Center" Margin="0,1,8,0" RenderTransformOrigin="0.5,0.5">
+                        <TextBlock.RenderTransform>
+                            <RotateTransform x:Name="HistoryChevronRotate" Angle="0" />
+                        </TextBlock.RenderTransform>
+                    </TextBlock>
+                    <TextBlock Text="ÚLTIMAS CHAMADAS" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                    <Border x:Name="MissedBadge" Background="#FFFF453A" CornerRadius="8" Padding="6,0" Height="16" Margin="8,0,0,0"
+                            VerticalAlignment="Center" Visibility="Collapsed">
+                        <TextBlock x:Name="MissedBadgeText" Foreground="White" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </Border>
+                </StackPanel>
+                <Button x:Name="ClearBtn" Style="{StaticResource LinkBtn}" Content="Limpar" HorizontalAlignment="Right" VerticalAlignment="Center" Click="Clear_Click" />
             </Grid>
 
             <!-- histórico -->
-            <Border Grid.Row="5" Style="{StaticResource Card}" Margin="20,0,20,20">
+            <Border x:Name="HistoryCard" Grid.Row="5" Style="{StaticResource Card}" Margin="20,6,20,0" Height="292">
                 <Grid>
                     <TextBlock x:Name="EmptyText" Text="Nenhuma chamada ainda." Style="{StaticResource RowDesc}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />

@@ -23,7 +23,8 @@ Mesmo visual e jeito de usar do [NotchyWin](https://github.com/jeansf/NotchyWin)
   **Abrir porta** e **Abrir portão** (ligam para 00 e digitam 1 ou 2 sozinhos assim que atendem).
 - **Teclado** na chamada, para discar uma opção à mão (ex.: a portaria pede "disque 1").
 - **Ligar** para qualquer ramal ou IP pelo campo da janela.
-- **Histórico** das chamadas (atendidas, perdidas, porta aberta) e aviso de chamada perdida na bandeja.
+- **Histórico** das chamadas (atendidas, perdidas, porta aberta) e aviso de chamada perdida na bandeja. Clique em
+  "Últimas chamadas" para recolher a lista e deixar a janela mais baixa (as perdidas novas aparecem num selo vermelho).
 - **Não perturbe**: recusa as chamadas sem tocar.
 - Inicia com o Windows (só na bandeja), porque o interfone só toca aqui com o app aberto.
 
@@ -110,6 +111,7 @@ O histórico fica em `historico.json`, o log em `log.txt` e as mensagens SIP em 
 | `microfone`, `altoFalante` | Dispositivos (vazio = padrão do Windows) |
 | `toque`, `volumeToque` | Campainha |
 | `naoPerturbe` | Recusa as chamadas sem tocar |
+| `historicoAberto` | "Últimas chamadas" aberto (`true`) ou recolhido na janela principal |
 
 ## Problemas comuns
 

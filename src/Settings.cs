@@ -71,6 +71,9 @@ namespace IntercomWin
         /// <summary>Não perturbe: chamadas são recusadas (ficam no histórico como perdidas).</summary>
         [JsonPropertyName("naoPerturbe")] public bool DoNotDisturb { get; set; }
 
+        /// <summary>"Últimas chamadas" aberto na janela principal (recolhido = janela mais baixa).</summary>
+        [JsonPropertyName("historicoAberto")] public bool HistoryOpen { get; set; } = true;
+
         [JsonIgnore]
         public string Password
         {

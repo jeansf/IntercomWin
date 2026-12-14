@@ -109,6 +109,7 @@ namespace IntercomWin
                 Ring = RingSwitch.IsChecked == true,
                 RingVolume = (int)Math.Round(RingVolumeSlider.Value),
                 DoNotDisturb = DndSwitch.IsChecked == true,
+                HistoryOpen = App.Settings.HistoryOpen, // não tem campo aqui: é o recolher da janela principal
             };
             s.Password = PassBox.Password;
             s.VideoPassword = VideoPassBox.Password;

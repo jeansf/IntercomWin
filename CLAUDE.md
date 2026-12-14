@@ -21,7 +21,7 @@ Start-Process ".\dist\IntercomWin.exe"
 
 - `IntercomWin.exe --teste-chamada <saida.txt>` (`SelfTest.cs`): **teste de ponta a ponta sem porteiro**. Pasta de dados temporária; um registrar falso (desafio de senha digest) e um porteiro simulado (SIPSorcery em 127.0.0.1, portas 15060/15062/15064) conferem: registro e senha errada, chamada pelo contato registrado, tocou, atendeu, áudio nos dois sentidos (o porteiro manda senoide; `audioRecebidoPico` ~32000), código da porta por RFC 2833 (`#21#`) e por SIP INFO (`*9`), desligar, visitante desistindo (perdida), segunda chamada durante uma chamada (486 ocupado) e não perturbe (603) e os atalhos (o app liga para o porteiro simulado e digita `1` sozinho ao atender; tecla manual `2` pelo teclado). Grava `chave=valor` e `<saida>.sip.log` (mensagens SIP, sem senha em texto). Usa o microfone e o alto-falante padrão de verdade (toca a senoide por ~6 s) e mostra o aviso de chamada na tela. **Rode depois de mexer em `Phone.cs` ou `Audio.cs`**; todas as linhas devem dar `True`.
 - `IntercomWin.exe --teste-ligar <numero> <saida.txt>` (`SelfTest.RunDial`): **liga de verdade** com a conta salva nas Configurações (porta local 15070, histórico e log em pasta temporária; pode rodar com o app aberto). Grava `atendeu=`, pacotes de áudio e `<saida>.sip.log`. Use para diagnosticar a central real (ex.: `--teste-ligar 71 saida.txt` chama o TVIP).
-- `IntercomWin.exe --captura <pasta>` (`DemoCapture.cs`): salva `principal.png`, `chamada-tocando.png`, `chamada-atendida.png`, `chamada-teclado.png` e `configuracoes.png` com dados de exemplo (sem rede). Use para **regerar os prints de `docs/`**.
+- `IntercomWin.exe --captura <pasta>` (`DemoCapture.cs`): salva `principal.png`, `principal-recolhida.png`, `chamada-tocando.png`, `chamada-atendida.png`, `chamada-teclado.png` e `configuracoes.png` com dados de exemplo (sem rede). Use para **regerar os prints de `docs/`**.
 
 ## Instalador e CI
 
@@ -58,7 +58,8 @@ Start-Process ".\dist\IntercomWin.exe"
 - Alvo `net8.0-windows10.0.17763.0`, x64 (LibVLC).
 - Não chame uma classe de `Startup` (colide com o evento `Application.Startup`): por isso é `AutoStart`.
 - Valores de texto comparados como string: `modo` = `servidor|direto`, `Shortcut.Icon` = `ligar|seguranca|porta|portao`, `metodoDtmf` = `rfc2833|info`, `videoTipo` = `nenhum|intelbras|rtsp`, `CallRecord.Kind` = `recebida|perdida|feita|recusada`. Mudou um valor? Grep em todos os usos (inclusive `Settings.Normalize`).
-- `SettingsWindow.Build()` cria um `Settings` do zero: campo novo esquecido ali volta ao padrão ao salvar.
+- `SettingsWindow.Build()` cria um `Settings` do zero: campo novo esquecido ali volta ao padrão ao salvar (o `HistoryOpen`, que não tem campo na tela, é copiado do atual).
+- **Moldura**: a `MainWindow` é janela sólida com `WindowChrome` + `Native.StyleWindow` (cantos, contorno e sombra do Windows 11), como a principal do SecurityWin. As outras (`CallWindow`, `SettingsWindow`) são transparentes com cartão próprio (`Margin=14` + sombra) e **não** chamam `StyleWindow`: juntar os dois faz o Windows desenhar um contorno em volta da margem transparente, fora do cartão. No `--captura`, a principal usa `SaveFramed` (imita a moldura do Windows).
 - O aviso (`CallWindow`) é `WS_EX_NOACTIVATE` (não rouba o foco): não dá para digitar nele.
 
 ## Arquitetura (`src/`)
@@ -73,7 +74,7 @@ Start-Process ".\dist\IntercomWin.exe"
 | `DoorVideo.cs` | `StreamAddress` e montagem do endereço RTSP do porteiro. |
 | `Video.cs` | `VideoEngine` + `CameraPlayer` (do SecurityWin). |
 | `CallWindow.xaml(.cs)` | Aviso no canto: vídeo (ou campainha pulsando), quem é, Recusar/Atender, Mudo/Abrir porta/Abrir portão/Teclado/Desligar, cronômetro; "Abrir porta" tocando já atende. Some 1,8 s depois do fim. O X esconde e silencia (a chamada segue). |
-| `MainWindow.xaml(.cs)` | Estado da linha, "Ver câmera", botões de atalho (grade 2 colunas), campo + "Chamar", histórico (Limpar com segundo clique). Fechar = esconder. |
+| `MainWindow.xaml(.cs)` | Estado da linha, "Ver câmera", botões de atalho (grade 2 colunas), campo + "Chamar", histórico (Limpar com segundo clique; o título recolhe a lista, `historicoAberto`, e mostra um selo de perdidas não vistas). `SizeToContent="Height"`: recolher encolhe a janela. Fechar = esconder. |
 | `SettingsWindow.xaml(.cs)` | Conta (servidor × direto, mostra o IP local), atalhos (linhas montadas no código, ícone troca no clique), porta (códigos, método, desligar depois), vídeo (com Testar), som (escolha de dispositivo por menu, teste da campainha), geral. |
 | `TrayIcon.cs` | Ícone com bolinha de estado (desenhada sobre o `app.ico`), menu escuro (atalhos recolocados a cada abertura), balões. Clique = aviso (se houver chamada) ou janela. |
 | `SelfTest.cs`, `DemoCapture.cs` | Modos escondidos (acima). |
@@ -87,3 +88,5 @@ Start-Process ".\dist\IntercomWin.exe"
 Ao fazer uma mudança relevante, acrescente uma linha neste histórico.
 - 2026-12-14: atalhos editáveis (Portaria 00, Guarita 90, Abrir porta/portão = ligar 00 e digitar 1/2 ao atender) na janela e na bandeja, substituindo o `enderecoPorteiro`; teclado na chamada; códigos da porta com padrão `1`/`2`. Testado com `--teste-chamada`.
 - 2026-12-14: corrigido "não disca": ramal curto virava `sip:71` (IPAddress.TryParse), From `anonymous.invalid`, OPTIONS sem resposta. Novo `sip.log` permanente e `--teste-ligar`. Testado ligando de verdade para o TVIP (71) pela central real (Issabel na nuvem).
+- 2026-12-14: janela principal sem o contorno extra (agora `WindowChrome` sólida, como o SecurityWin).
+- 2026-12-14: "Últimas chamadas" recolhível (lembrado em `historicoAberto`, selo de perdidas, janela encolhe).

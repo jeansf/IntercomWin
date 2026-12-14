@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
@@ -44,7 +44,7 @@ namespace IntercomWin
                 App.Current.SettingsChanged -= OnSettingsChanged;
                 _video.Dispose();
             };
-            IsVisibleChanged += (_, _) => { if (IsVisible) App.History.MarkSeen(); };
+            IsVisibleChanged += (_, _) => { if (IsVisible && App.Settings.HistoryOpen) App.History.MarkSeen(); };
             PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) HideToTray(); };
 
             OnSettingsChanged();
@@ -94,12 +94,35 @@ namespace IntercomWin
             ShortcutList.IsEnabled = canDial;
         }
 
-        void RefreshHistory()
+        internal void RefreshHistory()
         {
             bool empty = App.History.Items.Count == 0;
+            bool open = App.Settings.HistoryOpen;
             EmptyText.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
-            ClearBtn.Visibility = empty ? Visibility.Collapsed : Visibility.Visible;
-            if (IsVisible) App.History.MarkSeen();
+            ClearBtn.Visibility = empty || !open ? Visibility.Collapsed : Visibility.Visible;
+            HistoryCard.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            HistoryChevronRotate.Angle = open ? 0 : -90;
+            // recolhido, as perdidas ainda não vistas aparecem num selo ao lado do título
+            int missed = App.History.UnseenMissed;
+            MissedBadge.Visibility = !open && missed > 0 ? Visibility.Visible : Visibility.Collapsed;
+            MissedBadgeText.Text = missed == 1 ? "1 perdida" : $"{missed} perdidas";
+            if (IsVisible && open) App.History.MarkSeen();
+        }
+
+        void HistoryHeader_Click(object sender, MouseButtonEventArgs e)
+        {
+            if (e.OriginalSource is DependencyObject d && IsInside(d, ClearBtn)) return; // clique no "Limpar"
+            var s = App.Settings.Clone();
+            s.HistoryOpen = !s.HistoryOpen;
+            App.Current.SaveSettings(s); // não mexe na linha (não muda nada do registro)
+            RefreshHistory();
+        }
+
+        static bool IsInside(DependencyObject d, DependencyObject parent)
+        {
+            for (var x = d; x != null; x = VisualTreeHelper.GetParent(x))
+                if (x == parent) return true;
+            return false;
         }
 
         // ----- vídeo

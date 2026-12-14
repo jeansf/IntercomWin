@@ -59,7 +59,15 @@ namespace IntercomWin
             var main = new MainWindow { Demo = true, Left = -4000, Top = 0, ShowActivated = false };
             main.Show();
             await Settle();
-            Save(main, Path.Combine(folder, "principal.png"));
+            SaveFramed(main, Path.Combine(folder, "principal.png"));
+
+            // "Últimas chamadas" recolhido, com uma perdida nova (selo vermelho)
+            App.Settings.HistoryOpen = false;
+            App.History.Add(new CallRecord { When = DateTime.Now.AddMinutes(-2), Kind = "perdida", Name = "Portaria", Number = "100" });
+            main.RefreshHistory();
+            await Settle();
+            SaveFramed(main, Path.Combine(folder, "principal-recolhida.png"));
+            App.Settings.HistoryOpen = true;
             main.Close();
 
             var info = new CallInfo { Incoming = true, Name = "Portaria", Number = "100" };
@@ -94,6 +102,42 @@ namespace IntercomWin
         }
 
         /// <summary>Salva o conteúdo da janela (com a sombra e a transparência) em PNG, 2× para ficar nítido.</summary>
+        /// <summary>
+        /// Print de janela "de verdade" (sem cartão próprio, como a principal): cantos, contorno e sombra são do
+        /// Windows 11 e não aparecem no Render, então são imitados aqui (raio 8, contorno escuro, sombra).
+        /// </summary>
+        static void SaveFramed(Window w, string file)
+        {
+            if (w.Content is not FrameworkElement root) return;
+            root.UpdateLayout();
+            const double scale = 2, pad = 14;
+            double cw = root.ActualWidth, ch = root.ActualHeight;
+            var content = new RenderTargetBitmap((int)Math.Ceiling(cw * scale), (int)Math.Ceiling(ch * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+            content.Render(root);
+
+            var frame = new System.Windows.Controls.Border
+            {
+                Width = cw, Height = ch,
+                Margin = new Thickness(pad),
+                CornerRadius = new CornerRadius(8),
+                BorderBrush = new SolidColorBrush(Color.FromRgb(0x3A, 0x3A, 0x3E)),
+                BorderThickness = new Thickness(1),
+                Background = new ImageBrush(content) { Stretch = Stretch.Fill },
+                Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 24, ShadowDepth = 4, Opacity = 0.55 }
+            };
+            var host = new System.Windows.Controls.Grid { Width = cw + 2 * pad, Height = ch + 2 * pad };
+            host.Children.Add(frame);
+            host.Measure(new Size(host.Width, host.Height));
+            host.Arrange(new Rect(0, 0, host.Width, host.Height));
+            host.UpdateLayout();
+            var rtb = new RenderTargetBitmap((int)Math.Ceiling(host.Width * scale), (int)Math.Ceiling(host.Height * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+            rtb.Render(host);
+            var enc = new PngBitmapEncoder();
+            enc.Frames.Add(BitmapFrame.Create(rtb));
+            using var fs = File.Create(file);
+            enc.Save(fs);
+        }
+
         static void Save(Window w, string file)
         {
             if (w.Content is not FrameworkElement root) return;
