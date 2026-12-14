@@ -1,0 +1,11 @@
+bin/
+obj/
+dist/
+publish/
+out/
+.vs/
+*.user
+
+# Logs de depuracao do VLC e do SIP (modos de teste) podem conter senhas.
+*.vlc.log
+*.sip.log

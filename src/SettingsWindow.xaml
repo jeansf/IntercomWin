@@ -1,0 +1,440 @@
+<Window x:Class="IntercomWin.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Configurações — IntercomWin"
+        Width="660" SizeToContent="Height"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+
+    <Border Margin="14" CornerRadius="16" Background="#FF1A1A1C" BorderBrush="#FF2E2E33" BorderThickness="1">
+        <Border.Effect>
+            <DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.55" />
+        </Border.Effect>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- cabeçalho (arrastável) -->
+            <Grid Background="Transparent" MouseLeftButtonDown="Header_MouseLeftButtonDown" Margin="24,20,18,8">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="38" Height="38" CornerRadius="11" Background="{StaticResource BrandGradient}" Margin="0,0,12,0">
+                        <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="18" Foreground="White"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,1,0,0" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Configurações" Foreground="White" FontSize="20" FontWeight="SemiBold" />
+                        <TextBlock Text="As senhas ficam guardadas criptografadas neste computador." Foreground="#FF8E8E93" FontSize="12" />
+                    </StackPanel>
+                </StackPanel>
+                <Button Style="{StaticResource CloseBtn}" HorizontalAlignment="Right" VerticalAlignment="Top" Click="Cancel_Click" ToolTip="Fechar" />
+            </Grid>
+
+            <ScrollViewer x:Name="Scroller" Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,0,4,0">
+                <StackPanel Margin="24,4,20,0">
+
+                    <!-- ================= CONTA SIP ================= -->
+                    <TextBlock Text="LIGAÇÃO COM O INTERFONE" Style="{StaticResource SectionTitle}" Margin="2,10,0,10" />
+                    <Border Style="{StaticResource SegmentBox}" HorizontalAlignment="Stretch">
+                        <UniformGrid x:Name="ModeGroup" Columns="2">
+                            <RadioButton Style="{StaticResource Segment}" GroupName="modo" Tag="servidor" IsChecked="True" Checked="Mode_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE968;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" Margin="0,1,8,0" />
+                                    <TextBlock Text="Ramal num servidor SIP" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton Style="{StaticResource Segment}" GroupName="modo" Tag="direto" Checked="Mode_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE839;" FontFamily="{StaticResource IconFont}" FontSize="13" VerticalAlignment="Center" Margin="0,1,8,0" />
+                                    <TextBlock Text="Sem servidor (IP direto)" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </RadioButton>
+                        </UniformGrid>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="14,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="#FF4DA3FF" Margin="0,2,10,0" />
+                            <TextBlock x:Name="ModeHelp" Grid.Column="1" Style="{StaticResource RowDesc}" Margin="0" Foreground="#FFB0B0B6" />
+                        </Grid>
+                    </Border>
+
+                    <!-- servidor -->
+                    <Grid x:Name="ServerPanel" Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.ColumnSpan="3">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="110" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Servidor SIP (IP ou nome)" />
+                                <TextBox x:Name="ServerBox" Style="{StaticResource Input}" Tag="Ex.: 192.168.1.10" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Porta" />
+                                <TextBox x:Name="ServerPortBox" Style="{StaticResource Input}" Tag="5060" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel Grid.Row="1" Margin="0,12,0,0">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="Ramal deste computador" />
+                            <TextBox x:Name="ExtensionBox" Style="{StaticResource Input}" Tag="Ex.: 1001" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,12,0,0">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="Senha do ramal" />
+                            <PasswordBox x:Name="PassBox" Style="{StaticResource PasswordInput}" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="2" Margin="0,12,0,0">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="Usuário de autenticação (se for outro)" />
+                            <TextBox x:Name="AuthUserBox" Style="{StaticResource Input}" Tag="Opcional" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,12,0,0">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="Nome que aparece para quem liga" />
+                            <TextBox x:Name="DisplayNameBox" Style="{StaticResource Input}" Tag="Computador" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- direto -->
+                    <Border x:Name="DirectPanel" Style="{StaticResource Card}" Margin="0,14,0,0" Visibility="Collapsed">
+                        <Grid Style="{StaticResource Row}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Endereço deste computador" Style="{StaticResource RowTitle}" />
+                                <TextBlock x:Name="LocalIpText" Style="{StaticResource RowDesc}" Foreground="White" FontSize="15" FontWeight="SemiBold" Margin="0,4,0,0" />
+                                <TextBlock Style="{StaticResource RowDesc}" Text="Cadastre esse IP no porteiro como destino da chamada. Prefira reservar o IP no roteador para ele não mudar." />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="Porta SIP deste computador (UDP)" />
+                            <TextBox x:Name="LocalPortBox" Style="{StaticResource Input}" Tag="5060" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- ================= ATALHOS ================= -->
+                    <TextBlock Text="ATALHOS" Style="{StaticResource SectionTitle}" Margin="2,26,0,10" />
+                    <Border Style="{StaticResource Card}" Padding="14,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="#FF4DA3FF" Margin="0,2,10,0" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource RowDesc}" Margin="0" Foreground="#FFB0B0B6"
+                                       Text="Botões da janela principal e do menu da bandeja. Cada um liga para um ramal; com &quot;Tecla&quot; preenchida, o app digita essa tecla assim que atenderem (ex.: ligar 00 e discar 1 abre a porta). Clique no ícone para trocá-lo." />
+                        </Grid>
+                    </Border>
+                    <Grid Margin="2,12,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="44" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="84" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="84" />
+                            <ColumnDefinition Width="36" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="1" Style="{StaticResource FieldLabel}" Text="Nome do botão" Margin="0" />
+                        <TextBlock Grid.Column="3" Style="{StaticResource FieldLabel}" Text="Ramal" Margin="0" />
+                        <TextBlock Grid.Column="5" Style="{StaticResource FieldLabel}" Text="Tecla depois" Margin="0" />
+                    </Grid>
+                    <StackPanel x:Name="ShortcutRows" />
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Style="{StaticResource Btn}" Click="AddShortcut_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE710;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="0,1,8,0" />
+                                <TextBlock Text="Adicionar atalho" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource LinkBtn}" Content="Voltar aos padrões" Click="ResetShortcuts_Click" Margin="14,0,0,0" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <!-- ================= PORTA ================= -->
+                    <TextBlock Text="ABRIR A PORTA" Style="{StaticResource SectionTitle}" Margin="2,26,0,10" />
+                    <Border Style="{StaticResource Card}" Padding="14,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="&#xE946;" FontFamily="{StaticResource IconFont}" FontSize="14" Foreground="#FF4DA3FF" Margin="0,2,10,0" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource RowDesc}" Margin="0" Foreground="#FFB0B0B6"
+                                       Text="Durante a chamada o app digita o código (DTMF) que o porteiro espera para acionar a fechadura. Use o mesmo código configurado no porteiro (no XPE da Intelbras: &quot;Desbloquear por DTMF&quot;). Ex.: #21#, 1, *1#." />
+                        </Grid>
+                    </Border>
+                    <Grid Margin="0,12,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="Código da fechadura 1" />
+                            <TextBox x:Name="Door1CodeBox" Style="{StaticResource Input}" Tag="Ex.: #21#" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="Nome do botão" />
+                            <TextBox x:Name="Door1NameBox" Style="{StaticResource Input}" Tag="Abrir porta" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Margin="0,12,0,0">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="Código da fechadura 2 (opcional)" />
+                            <TextBox x:Name="Door2CodeBox" Style="{StaticResource Input}" Tag="Ex.: #22#" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,12,0,0">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="Nome do botão" />
+                            <TextBox x:Name="Door2NameBox" Style="{StaticResource Input}" Tag="Abrir portão" />
+                        </StackPanel>
+                    </Grid>
+                    <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                        <StackPanel>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="Como enviar o código" Style="{StaticResource RowTitle}" />
+                                    <TextBlock Text="RFC 2833 é o padrão dos porteiros. Se a porta não abrir, tente SIP INFO." Style="{StaticResource RowDesc}" />
+                                </StackPanel>
+                                <Border Grid.Column="1" Style="{StaticResource SegmentBox}">
+                                    <StackPanel x:Name="DtmfGroup" Orientation="Horizontal">
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="dtmf" Tag="rfc2833" Content="RFC 2833" IsChecked="True" />
+                                        <RadioButton Style="{StaticResource Segment}" GroupName="dtmf" Tag="info" Content="SIP INFO" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                            <Border Height="1" Background="{StaticResource Line}" Margin="16,0" />
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="Desligar depois de abrir" Style="{StaticResource RowTitle}" />
+                                    <TextBlock Text="Encerra a chamada 2,5 s depois de mandar o código." Style="{StaticResource RowDesc}" />
+                                </StackPanel>
+                                <CheckBox x:Name="HangupAfterOpenSwitch" Grid.Column="1" Style="{StaticResource Switch}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ================= VÍDEO ================= -->
+                    <TextBlock Text="VÍDEO DO PORTEIRO" Style="{StaticResource SectionTitle}" Margin="2,26,0,10" />
+                    <Border Style="{StaticResource SegmentBox}" HorizontalAlignment="Stretch">
+                        <UniformGrid x:Name="VideoGroup" Columns="3">
+                            <RadioButton Style="{StaticResource Segment}" GroupName="video" Tag="nenhum" Content="Sem vídeo" IsChecked="True" Checked="Video_Checked" />
+                            <RadioButton Style="{StaticResource Segment}" GroupName="video" Tag="intelbras" Content="Porteiro Intelbras" Checked="Video_Checked" />
+                            <RadioButton Style="{StaticResource Segment}" GroupName="video" Tag="rtsp" Content="Endereço RTSP" Checked="Video_Checked" />
+                        </UniformGrid>
+                    </Border>
+                    <StackPanel x:Name="VideoPanel" Visibility="Collapsed">
+                        <Grid x:Name="VideoHostRow" Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="100" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="80" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="IP do porteiro" />
+                                <TextBox x:Name="VideoHostBox" Style="{StaticResource Input}" Tag="Ex.: 192.168.1.50" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Porta RTSP" />
+                                <TextBox x:Name="VideoPortBox" Style="{StaticResource Input}" Tag="554" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Canal" />
+                                <TextBox x:Name="VideoChannelBox" Style="{StaticResource Input}" Tag="1" />
+                            </StackPanel>
+                        </Grid>
+                        <StackPanel x:Name="VideoUrlRow" Margin="0,14,0,0" Visibility="Collapsed">
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="Endereço RTSP do vídeo" />
+                            <TextBox x:Name="VideoUrlBox" Style="{StaticResource Input}" Tag="rtsp://192.168.1.50:554/..." />
+                        </StackPanel>
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Usuário do porteiro" />
+                                <TextBox x:Name="VideoUserBox" Style="{StaticResource Input}" Tag="admin" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="Senha do porteiro" />
+                                <PasswordBox x:Name="VideoPassBox" Style="{StaticResource PasswordInput}" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="200" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid Height="113">
+                                <Border CornerRadius="10" Background="#FF0D0D0F" BorderBrush="#FF26262A" BorderThickness="1" />
+                                <Border CornerRadius="9" Margin="1">
+                                    <Border.Background>
+                                        <ImageBrush ImageSource="{Binding Frame}" Stretch="Uniform" />
+                                    </Border.Background>
+                                </Border>
+                                <TextBlock x:Name="PreviewGlyph" Text="&#xE714;" FontFamily="{StaticResource IconFont}" FontSize="24" Foreground="#FF3A3A40"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Grid>
+                            <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                                <TextBlock Text="Testar o vídeo" Style="{StaticResource RowTitle}" />
+                                <TextBlock x:Name="VideoTestText" Style="{StaticResource RowDesc}" Text="Confira se a imagem da rua aparece." />
+                                <Button x:Name="VideoTestBtn" Style="{StaticResource Btn}" HorizontalAlignment="Left" Margin="0,10,0,0" Click="VideoTest_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="VideoTestGlyph" Text="&#xE768;" FontFamily="{StaticResource IconFont}" FontSize="12" VerticalAlignment="Center" Margin="0,1,8,0" />
+                                        <TextBlock x:Name="VideoTestLabel" Text="Testar" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- ================= ÁUDIO ================= -->
+                    <TextBlock Text="SOM" Style="{StaticResource SectionTitle}" Margin="2,26,0,10" />
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="Microfone" Style="{StaticResource RowTitle}" />
+                                    <TextBlock Text="Por onde você fala com o visitante." Style="{StaticResource RowDesc}" />
+                                </StackPanel>
+                                <Button x:Name="MicBtn" Grid.Column="1" Style="{StaticResource Btn}" Click="MicBtn_Click" MaxWidth="260">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="MicText" Text="Padrão do Windows" TextTrimming="CharacterEllipsis" MaxWidth="210" VerticalAlignment="Center" />
+                                        <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" VerticalAlignment="Center" Margin="8,2,0,0" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                            <Border Height="1" Background="{StaticResource Line}" Margin="16,0" />
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="Alto-falante" Style="{StaticResource RowTitle}" />
+                                    <TextBlock Text="Onde tocam a campainha e a voz do visitante." Style="{StaticResource RowDesc}" />
+                                </StackPanel>
+                                <Button x:Name="SpeakerBtn" Grid.Column="1" Style="{StaticResource Btn}" Click="SpeakerBtn_Click" MaxWidth="260">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="SpeakerText" Text="Padrão do Windows" TextTrimming="CharacterEllipsis" MaxWidth="210" VerticalAlignment="Center" />
+                                        <TextBlock Text="&#xE70D;" FontFamily="{StaticResource IconFont}" FontSize="10" VerticalAlignment="Center" Margin="8,2,0,0" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                            <Border Height="1" Background="{StaticResource Line}" Margin="16,0" />
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="Tocar a campainha" Style="{StaticResource RowTitle}" />
+                                    <TextBlock Text="Som de &quot;dim-dom&quot; enquanto a chamada não é atendida." Style="{StaticResource RowDesc}" />
+                                </StackPanel>
+                                <CheckBox x:Name="RingSwitch" Grid.Column="1" Style="{StaticResource Switch}" />
+                            </Grid>
+                            <Border Height="1" Background="{StaticResource Line}" Margin="16,0" />
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Volume da campainha" Style="{StaticResource RowTitle}" VerticalAlignment="Center" Margin="0,0,16,0" />
+                                <Slider x:Name="RingVolumeSlider" Grid.Column="1" Style="{StaticResource Slider}" Minimum="0" Maximum="100" VerticalAlignment="Center" />
+                                <Button Grid.Column="2" Style="{StaticResource IconBtn}" Content="&#xE768;" ToolTip="Ouvir a campainha" Margin="12,0,0,0" Click="RingTest_Click" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ================= GERAL ================= -->
+                    <TextBlock Text="GERAL" Style="{StaticResource SectionTitle}" Margin="2,26,0,10" />
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,8">
+                        <StackPanel>
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="Iniciar com o Windows" Style="{StaticResource RowTitle}" />
+                                    <TextBlock Text="O interfone só toca aqui com o app aberto (ele fica na bandeja)." Style="{StaticResource RowDesc}" />
+                                </StackPanel>
+                                <CheckBox x:Name="AutoStartSwitch" Grid.Column="1" Style="{StaticResource Switch}" />
+                            </Grid>
+                            <Border Height="1" Background="{StaticResource Line}" Margin="16,0" />
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="Não perturbe" Style="{StaticResource RowTitle}" />
+                                    <TextBlock Text="Recusa as chamadas sem tocar (ficam no histórico)." Style="{StaticResource RowDesc}" />
+                                </StackPanel>
+                                <CheckBox x:Name="DndSwitch" Grid.Column="1" Style="{StaticResource Switch}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- rodapé -->
+            <Border Grid.Row="2" BorderBrush="#FF2A2A2E" BorderThickness="0,1,0,0" Margin="0,10,0,0" Padding="24,12,20,14">
+                <Grid>
+                    <TextBlock x:Name="ErrorText" Foreground="#FFFF6961" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Margin="2,0,200,0" />
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Style="{StaticResource Btn}" Content="Cancelar" Click="Cancel_Click" Margin="0,0,8,0" />
+                        <Button Style="{StaticResource PrimaryBtn}" Content="Salvar" Click="Save_Click" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

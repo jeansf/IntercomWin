@@ -1,0 +1,67 @@
+﻿<!--
+  Instalador do IntercomWin (WiX Toolset 5).
+  - Instala só para o usuário atual (sem pedir administrador) em %LocalAppData%\Programs\IntercomWin.
+  - Atalho no menu Iniciar, abre o app ao terminar.
+  - O "iniciar com o Windows" é gravado pelo próprio app na primeira execução (HKCU\...\Run\IntercomWin),
+    porque o interfone só toca com o app aberto; dá para desligar no menu da bandeja.
+  - Fecha o IntercomWin aberto antes de atualizar/desinstalar.
+  - UpgradeCode NUNCA deve mudar: é o que faz uma versão nova substituir a antiga.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <Package Name="IntercomWin"
+           Manufacturer="Jean Fernandes"
+           Version="$(var.Version)"
+           UpgradeCode="55FBB673-5D54-4FD9-A46F-353D3C794591"
+           Scope="perUser"
+           Language="1046"
+           Codepage="1252"
+           Compressed="yes">
+
+    <MajorUpgrade DowngradeErrorMessage="Uma versão mais nova do IntercomWin já está instalada." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="IntercomWinIcon" SourceFile="..\src\app.ico" />
+    <Property Id="ARPPRODUCTICON" Value="IntercomWinIcon" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/jeansf/IntercomWin" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/jeansf/IntercomWin" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Property Id="ARPNOREPAIR" Value="1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="IntercomWin" />
+      </Directory>
+    </StandardDirectory>
+
+    <!-- No perfil do usuário o Windows Installer exige chave de registro (HKCU) como KeyPath. -->
+    <Component Id="MainExe" Directory="INSTALLFOLDER" Guid="6C4ACE94-C30E-47E5-B41D-DA790A0E3490">
+      <File Id="IntercomWinExe" Source="$(var.AppDir)\IntercomWin.exe" KeyPath="no" />
+      <RegistryValue Root="HKCU" Key="Software\IntercomWin" Name="InstallPath" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+      <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+      <RemoveFolder Id="RemoveProgramsDir" Directory="ProgramsDir" On="uninstall" />
+    </Component>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="*">
+        <Shortcut Id="IntercomWinShortcut" Name="IntercomWin"
+                  Description="Atenda o interfone (porteiro IP / SIP) pelo computador"
+                  Target="[INSTALLFOLDER]IntercomWin.exe" WorkingDirectory="INSTALLFOLDER" Icon="IntercomWinIcon" />
+        <RegistryValue Root="HKCU" Key="Software\IntercomWin" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <!-- Fecha o IntercomWin em execução para poder trocar/remover o exe. -->
+    <util:CloseApplication Id="CloseIntercomWin" Target="IntercomWin.exe" CloseMessage="no" EndSessionMessage="no"
+                           RebootPrompt="no" TerminateProcess="0" Timeout="3" />
+
+    <!-- Abre o IntercomWin no fim da instalação/atualização. -->
+    <CustomAction Id="LaunchIntercomWin" Directory="INSTALLFOLDER" ExeCommand="&quot;[INSTALLFOLDER]IntercomWin.exe&quot;"
+                  Execute="immediate" Impersonate="yes" Return="asyncNoWait" />
+    <InstallExecuteSequence>
+      <Custom Action="LaunchIntercomWin" After="InstallFinalize" Condition="NOT REMOVE" />
+    </InstallExecuteSequence>
+
+  </Package>
+</Wix>
