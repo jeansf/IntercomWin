@@ -63,6 +63,13 @@ namespace IntercomWin
                 SelfTest.Run(this, e.Args[test + 1]);
                 return;
             }
+            // --teste-ligar <numero> <saida.txt>: liga de verdade com a conta salva e grava o SIP
+            int dial = Array.FindIndex(e.Args, a => a.Equals("--teste-ligar", StringComparison.OrdinalIgnoreCase));
+            if (dial >= 0 && dial + 2 < e.Args.Length)
+            {
+                SelfTest.RunDial(this, e.Args[dial + 1], e.Args[dial + 2]);
+                return;
+            }
 
             _mutex = new Mutex(true, MutexName, out _ownsMutex);
             if (!_ownsMutex)

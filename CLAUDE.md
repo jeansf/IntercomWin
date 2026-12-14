@@ -15,11 +15,12 @@ Start-Process ".\dist\IntercomWin.exe"
 - Mesmo comando do `COMPILAR.bat`. Feche o app antes (exe travado). Instância única (mutex `IntercomWin.SingleInstance`); uma segunda cópia avisa a primeira (evento `IntercomWin.Abrir`) para abrir a janela e se fecha.
 - `--bandeja`: inicia só na bandeja (é o que o "iniciar com o Windows" grava no `Run`). Sem argumento, abre a janela. A **primeira execução liga o iniciar com o Windows** (o interfone só toca com o app aberto) e abre as Configurações.
 - O aviso `WFAC010` é inofensivo. Erros de XAML só aparecem quando a janela abre: depois de mexer em XAML, rode o `--captura` e olhe as imagens.
-- Logs: `%AppData%\IntercomWin\log.txt` (`Log.Error(ex)` / `Log.Info(...)`, em `Settings.cs`). Nunca registre senhas nem o `StreamAddress.Mrl` do vídeo (tem usuário e senha); use `Safe`.
+- Logs: `%AppData%\IntercomWin\log.txt` (`Log.Error(ex)` / `Log.Info(...)`, em `Settings.cs`). Nunca registre senhas nem o `StreamAddress.Mrl` do vídeo (tem usuário e senha); use `Safe`. As mensagens SIP vão sempre para `sip.log` (vira `sip.old.log` aos 2 MB), com o `response=`/`cnonce=` do digest trocados por `***`.
 
 ### Modos escondidos
 
 - `IntercomWin.exe --teste-chamada <saida.txt>` (`SelfTest.cs`): **teste de ponta a ponta sem porteiro**. Pasta de dados temporária; um registrar falso (desafio de senha digest) e um porteiro simulado (SIPSorcery em 127.0.0.1, portas 15060/15062/15064) conferem: registro e senha errada, chamada pelo contato registrado, tocou, atendeu, áudio nos dois sentidos (o porteiro manda senoide; `audioRecebidoPico` ~32000), código da porta por RFC 2833 (`#21#`) e por SIP INFO (`*9`), desligar, visitante desistindo (perdida), segunda chamada durante uma chamada (486 ocupado) e não perturbe (603) e os atalhos (o app liga para o porteiro simulado e digita `1` sozinho ao atender; tecla manual `2` pelo teclado). Grava `chave=valor` e `<saida>.sip.log` (mensagens SIP, sem senha em texto). Usa o microfone e o alto-falante padrão de verdade (toca a senoide por ~6 s) e mostra o aviso de chamada na tela. **Rode depois de mexer em `Phone.cs` ou `Audio.cs`**; todas as linhas devem dar `True`.
+- `IntercomWin.exe --teste-ligar <numero> <saida.txt>` (`SelfTest.RunDial`): **liga de verdade** com a conta salva nas Configurações (porta local 15070, histórico e log em pasta temporária; pode rodar com o app aberto). Grava `atendeu=`, pacotes de áudio e `<saida>.sip.log`. Use para diagnosticar a central real (ex.: `--teste-ligar 71 saida.txt` chama o TVIP).
 - `IntercomWin.exe --captura <pasta>` (`DemoCapture.cs`): salva `principal.png`, `chamada-tocando.png`, `chamada-atendida.png`, `chamada-teclado.png` e `configuracoes.png` com dados de exemplo (sem rede). Use para **regerar os prints de `docs/`**.
 
 ## Instalador e CI
@@ -39,9 +40,11 @@ Start-Process ".\dist\IntercomWin.exe"
 - `App.SaveSettings` só reinicia a linha se mudou algo do registro (`LineKey`); o resto (códigos, não perturbe, som) entra com `Phone.UpdateOptions` sem derrubar a chamada.
 - **DTMF da porta** (`OpenDoor`): RFC 2833 = `SIPUserAgent.SendDtmf` (0-9, `*`=10, `#`=11, A-D=12-15) com 120 ms entre teclas; SIP INFO = `application/dtmf-relay` (`Signal=x`) por `SIPNonInviteTransaction`, 250 ms entre teclas. Depois toca um bip (`Ringer.Beep`) e, com `desligarAposAbrir`, desliga em 2,5 s.
 - **Atalhos** (`Settings.Shortcuts`, chave `atalhos`, classe `Shortcut`): `Dial(numero, nome, digitos)`; com `digitos`, o `Dial` espera `AutoDigitsDelayMs` (1 s) depois de atenderem e chama `SendCode` (mesmo caminho do `OpenDoor`: conta como porta aberta, bip, desligar depois). Padrões: Portaria 00, Guarita 90, Abrir porta 00+1, Abrir portão 00+2 (é como funciona a portaria do dono). Lista ausente no JSON = padrões; lista vazia = sem atalhos. O teclado do aviso usa `SendKey` (não conta como porta aberta).
+- **Chamada de saída**: nunca `ua.Call(dst, usuário, senha, ...)` (manda `From: sip:thisis@anonymous.invalid`); use `BuildCallDescriptor` (From = ramal@servidor). `BuildDestination`: cuidado, `IPAddress.TryParse("71")` aceita número puro (0.0.0.71) e o INVITE ia para `sip:71`, sem servidor (foi o bug "não disca"). `BuildDestinationAsync` troca o nome do servidor pelo IP (registro A) e põe a porta, para o SIPSorcery não depender de SRV.
+- **OPTIONS** (qualify do Asterisk/Issabel): respondido com 200 no handler do transporte; sem isso a central marca o ramal como inalcançável e não entrega chamadas.
 - `media.AcceptRtpFromAny = true`: porteiros atrás de NAT às vezes mandam RTP de outra porta.
 - Chamada que toca 60 s sem atender vira perdida (480). "Não perturbe" responde 603 sem criar diálogo e grava "recusada".
-- Não testado com um TVIP/XPE de verdade nem com uma central real (só com o registrar e o porteiro simulados do `--teste-chamada`). O manual diz que o TVIP 3000 **UN** usa "SIP proprietário baseado na RFC 3261" e o **WiFi** SIP 2.0 padrão: se aparecer incompatibilidade, compare o `<saida>.sip.log` com uma captura (Wireshark) do TVIP.
+- Testado com a central real do dono (Issabel 4.1 na nuvem, ramais de 8 dígitos e atalhos curtos 71/00/90): registro, OPTIONS e ligação para o TVIP (71) com áudio nos dois sentidos. Ainda não testado: porteiro chamando o computador por essa central e abrir a porta de verdade. O manual diz que o TVIP 3000 **UN** usa "SIP proprietário baseado na RFC 3261" e o **WiFi** SIP 2.0 padrão: se aparecer incompatibilidade, compare o `<saida>.sip.log` com uma captura (Wireshark) do TVIP.
 
 ## Vídeo
 
@@ -83,3 +86,4 @@ Start-Process ".\dist\IntercomWin.exe"
 
 Ao fazer uma mudança relevante, acrescente uma linha neste histórico.
 - 2026-12-14: atalhos editáveis (Portaria 00, Guarita 90, Abrir porta/portão = ligar 00 e digitar 1/2 ao atender) na janela e na bandeja, substituindo o `enderecoPorteiro`; teclado na chamada; códigos da porta com padrão `1`/`2`. Testado com `--teste-chamada`.
+- 2026-12-14: corrigido "não disca": ramal curto virava `sip:71` (IPAddress.TryParse), From `anonymous.invalid`, OPTIONS sem resposta. Novo `sip.log` permanente e `--teste-ligar`. Testado ligando de verdade para o TVIP (71) pela central real (Issabel na nuvem).

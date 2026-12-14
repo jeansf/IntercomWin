@@ -93,7 +93,7 @@ Use **Testar** para conferir antes de salvar.
 ## Configurações
 
 Ficam em `%AppData%\IntercomWin\config.json` (senhas criptografadas para o seu usuário do Windows).
-O histórico fica em `historico.json` e o log em `log.txt`, na mesma pasta (menu da bandeja → "Abrir pasta de dados").
+O histórico fica em `historico.json`, o log em `log.txt` e as mensagens SIP em `sip.log` (sem senha; útil para o suporte da central), na mesma pasta (menu da bandeja → "Abrir pasta de dados").
 
 | Opção | O que é |
 |---|---|

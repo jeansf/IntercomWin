@@ -48,6 +48,55 @@ namespace IntercomWin
             });
         }
 
+        /// <summary>
+        /// Modo <c>--teste-ligar &lt;numero&gt; &lt;saida.txt&gt;</c>: liga de verdade para um ramal usando a conta salva
+        /// nas Configurações (outra porta local, histórico e log numa pasta temporária, campainha desligada).
+        /// Grava o resultado e, em &lt;saida&gt;.sip.log, as mensagens SIP (sem o hash da senha). Desliga 4 s depois
+        /// de atenderem. Pode rodar com o app aberto (registra um segundo contato do mesmo ramal por um instante).
+        /// </summary>
+        public static void RunDial(App app, string number, string outFile)
+        {
+            var s = Settings.Load(out _);
+            Settings.FolderOverride = Path.Combine(Path.GetTempPath(), "IntercomWin-ligar-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            s.LocalPort = 15070;
+            s.Ring = false;
+            App.Settings = s;
+            App.InitForTest(new Phone(app.Dispatcher) { TraceFile = outFile + ".sip.log" });
+            app.HookPhone();
+            app.Dispatcher.BeginInvoke(async () =>
+            {
+                var lines = new List<string>();
+                try
+                {
+                    var phone = App.Phone;
+                    try { File.Delete(phone.TraceFile!); } catch { /* ignore */ }
+                    phone.Start(s);
+                    bool online = await WaitFor(() => phone.Line == LineState.Online, 10000);
+                    lines.Add("linha=" + phone.Line + " | " + phone.LineText);
+                    if (online)
+                    {
+                        phone.Dial(number, "Teste", "");
+                        bool answered = await WaitFor(() => phone.Call == CallState.Active || phone.Call == CallState.None, 45000)
+                                        && phone.Call == CallState.Active;
+                        lines.Add("atendeu=" + answered + " motivo=" + phone.LastEndReason);
+                        if (answered)
+                        {
+                            await Task.Delay(4000);
+                            lines.Add("audioRecebidoPacotes=" + phone.Speaker?.PacketsReceived + " audioEnviadoPacotes=" + phone.Mic?.PacketsSent);
+                            phone.Hangup();
+                            await WaitFor(() => phone.Call == CallState.None, 4000);
+                        }
+                        else if (phone.Call != CallState.None) phone.Hangup();
+                    }
+                    phone.Stop();
+                    await Task.Delay(1500); // des-registro deste contato temporário
+                }
+                catch (Exception ex) { lines.Add("excecao=" + ex.GetType().Name + ": " + ex.Message); Log.Error(ex); }
+                try { File.WriteAllLines(outFile, lines); } catch { /* ignore */ }
+                app.Quit();
+            });
+        }
+
         static async Task Scenario(List<string> lines)
         {
             var phone = App.Phone;
@@ -205,8 +254,17 @@ namespace IntercomWin
             int challenges = 0;
             bool goodPassword = false;
             string? contact = null;
+            string? inviteUri = null, inviteFrom = null;
             reg.SIPTransportRequestReceived += async (_, _, req) =>
             {
+                if (req.Method == SIPMethodsEnum.INVITE)
+                {
+                    // ligação para um ramal curto ("00"): tem que chegar na central como 00@servidor
+                    inviteUri ??= req.URI.ToString();
+                    inviteFrom ??= req.Header.From.FromURI.ToString();
+                    await reg.SendResponseAsync(SIPResponse.GetResponse(req, SIPResponseStatusCodesEnum.NotFound, null));
+                    return;
+                }
                 if (req.Method != SIPMethodsEnum.REGISTER) return;
                 var auth = req.Header.AuthenticationHeaders.FirstOrDefault();
                 if (auth == null)
@@ -256,6 +314,14 @@ namespace IntercomWin
                 bool rejected = await Task.WhenAny(call, Task.Delay(4000)) == call && !call.Result;
                 lines.Add("chamadaPeloServidor=" + (rang && rejected) + " contato=" + contact);
                 DisposeDoor(door);
+
+                // ligar para o ramal "00" pela central (o bug era virar "sip:00", sem servidor)
+                await Task.Delay(300);
+                phone.Dial("00", "Portaria", "");
+                await WaitFor(() => inviteUri != null, 6000);
+                await WaitFor(() => phone.Call == CallState.None, 6000);
+                lines.Add("ligarRamalCurto=" + (inviteUri == $"sip:00@127.0.0.1:{RegistrarPort}" && inviteFrom == $"sip:1001@127.0.0.1:{RegistrarPort}")
+                    + " uri=" + inviteUri + " from=" + inviteFrom);
             }
 
             // senha errada → mensagem clara

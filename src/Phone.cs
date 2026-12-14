@@ -125,7 +125,7 @@ namespace IntercomWin
             _closing = null;
 
             var transport = new SIPTransport();
-            if (TraceFile != null) Trace(transport, TraceFile);
+            Trace(transport, TraceFile ?? DefaultTraceFile);
             int port = _s.LocalPort;
             try
             {
@@ -148,6 +148,19 @@ namespace IntercomWin
             // porteiro ficaria chamando até desistir. Aqui, no transporte, responde 486 na hora.
             transport.SIPTransportRequestReceived += (_, _, req) =>
             {
+                // "Qualify" do Asterisk/Issabel: a central manda OPTIONS de tempos em tempos. Sem resposta, ela
+                // marca o ramal como inalcançável e deixa de entregar as chamadas.
+                if (req.Method == SIPMethodsEnum.OPTIONS)
+                {
+                    try
+                    {
+                        var ok = SIPResponse.GetResponse(req, SIPResponseStatusCodesEnum.Ok, null);
+                        ok.Header.Allow = "ACK, BYE, CANCEL, INFO, INVITE, NOTIFY, OPTIONS";
+                        _ = transport.SendResponseAsync(ok);
+                    }
+                    catch (Exception ex) { Log.Error(ex); }
+                    return Task.CompletedTask;
+                }
                 if (gen == _gen && req.Method == SIPMethodsEnum.INVITE && string.IsNullOrEmpty(req.Header.To?.ToTag)
                     && Volatile.Read(ref _busy) == 1 && req.Header.CallId != Volatile.Read(ref _callId))
                 {
@@ -410,16 +423,17 @@ namespace IntercomWin
             if (target.Length == 0 || Call != CallState.None || _ua == null || Line == LineState.Off) return;
             if (Interlocked.CompareExchange(ref _busy, 1, 0) != 0) return;
 
-            string dst = BuildDestination(target);
             var ua = _ua;
             Current = new CallInfo { Incoming = false, Number = target, Name = (label ?? "").Trim(), AutoDigits = Settings.CleanDtmf(digitsAfterAnswer) };
             LastEndReason = "";
             Call = CallState.Calling;
             CallChanged?.Invoke();
+            string dst = await BuildDestinationAsync(target);
+            if (ua != _ua || Call != CallState.Calling) return; // cancelou enquanto resolvia o nome
+            Log.Info("Ligando para " + dst);
             var media = CreateMedia();
-            string user = _s.AuthUser.Length > 0 ? _s.AuthUser : _s.Extension;
             bool ok;
-            try { ok = await ua.Call(dst, user, _s.Password, media, 45); }
+            try { ok = await ua.Call(BuildCallDescriptor(dst), media, 45); }
             catch (Exception ex) { Log.Error(ex); ok = false; }
             if (ua != _ua || Call != CallState.Calling) return;
             if (!ok)
@@ -443,11 +457,59 @@ namespace IntercomWin
         /// <summary>Espera entre atender e digitar o código do atalho.</summary>
         public static int AutoDigitsDelayMs { get; set; } = 1000;
 
+        /// <summary>
+        /// Descreve a chamada de saída. Não use o <c>SIPUserAgent.Call(dst, usuário, senha, ...)</c>: ele manda
+        /// <c>From: sip:thisis@anonymous.invalid</c>, e centrais (ex.: Issabel na nuvem) descartam a chamada
+        /// sem responder. Aqui o From é o próprio ramal no domínio do servidor, igual ao do registro.
+        /// </summary>
+        SIPCallDescriptor BuildCallDescriptor(string dst)
+        {
+            string ext = _s.Extension.Length > 0 ? _s.Extension : "intercomwin";
+            string domain;
+            if (_s.Mode == "servidor" && _s.Server.Length > 0)
+                domain = _s.Server + (_s.ServerPort != 5060 ? ":" + _s.ServerPort : "");
+            else
+                domain = LocalAddresses().FirstOrDefault() ?? "127.0.0.1";
+            var fromUri = SIPURI.ParseSIPURIRelaxed($"sip:{ext}@{domain}");
+            var from = new SIPFromHeader(_s.DisplayName.Length > 0 ? _s.DisplayName : null, fromUri, null).ToString();
+            string authUser = _s.AuthUser.Length > 0 ? _s.AuthUser : ext;
+            return new SIPCallDescriptor(authUser, _s.Password, dst, from, dst, null, null, null,
+                SIPCallDirection.Out, SIPSorcery.Net.SDP.SDP_MIME_CONTENTTYPE, null, null);
+        }
+
+        /// <summary>
+        /// Como <see cref="BuildDestination"/>, mas troca o nome do servidor pelo IP (registro A).
+        /// Para "sip:71@central.exemplo.com.br" (sem porta) o SIPSorcery tenta NAPTR/SRV e, em algumas redes,
+        /// essa consulta trava: o INVITE nunca sai e a chamada termina em TimedOut depois de ~40 s.
+        /// O From continua com o domínio (é ele que a central usa para achar a conta).
+        /// </summary>
+        async Task<string> BuildDestinationAsync(string target)
+        {
+            string dst = BuildDestination(target);
+            if (_s.Mode != "servidor" || _s.Server.Length == 0 || IPAddress.TryParse(_s.Server, out _)) return dst;
+            string prefix = $"sip:{target}@{_s.Server}";
+            if (!dst.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return dst; // "sip:..." ou IP digitado
+            try
+            {
+                var lookup = Dns.GetHostAddressesAsync(_s.Server);
+                if (await Task.WhenAny(lookup, Task.Delay(4000)) == lookup)
+                {
+                    var ip = lookup.Result.FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork)
+                             ?? lookup.Result.FirstOrDefault();
+                    if (ip != null)
+                        return $"sip:{target}@{(ip.AddressFamily == AddressFamily.InterNetworkV6 ? "[" + ip + "]" : ip.ToString())}:{_s.ServerPort}";
+                }
+            }
+            catch (Exception ex) { Log.Error(ex); }
+            return dst.Contains(":" + _s.ServerPort) ? dst : dst + ":" + _s.ServerPort; // com porta: sem SRV
+        }
+
         string BuildDestination(string target)
         {
             if (target.StartsWith("sip:", StringComparison.OrdinalIgnoreCase)) return target;
             if (target.Contains('@')) return "sip:" + target;
-            bool looksLikeHost = IPAddress.TryParse(target.Split(':')[0], out _) || target.Contains('.');
+            // cuidado: IPAddress.TryParse("71") aceita (vira 0.0.0.71), então ramal curto não pode passar por aqui
+            bool looksLikeHost = target.Contains('.') || (target.Count(c => c == ':') > 1 && IPAddress.TryParse(target, out _));
             if (_s.Mode == "direto" || looksLikeHost) return "sip:" + target;
             return $"sip:{target}@{_s.Server}" + (_s.ServerPort != 5060 ? ":" + _s.ServerPort : "");
         }
@@ -618,12 +680,29 @@ namespace IntercomWin
             return list.Distinct().ToList();
         }
 
+        /// <summary>Log SIP do dia a dia: <c>sip.log</c> na pasta de dados (o anterior vira <c>sip.old.log</c> aos 2 MB).</summary>
+        public static string DefaultTraceFile => System.IO.Path.Combine(Settings.Folder, "sip.log");
+
+        static readonly System.Text.RegularExpressions.Regex DigestResponse =
+            new(@"\b(response|cnonce)=""?[^"",\s]*""?", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
         static void Trace(SIPTransport t, string file)
         {
             var gate = new object();
             void W(string dir, SIPEndPoint a, SIPEndPoint b, object msg)
             {
-                try { lock (gate) System.IO.File.AppendAllText(file, $"--- {DateTime.Now:HH:mm:ss.fff} {dir} {a} <-> {b}\r\n{msg}\r\n"); }
+                try
+                {
+                    // o hash da senha (response=) não vai para o arquivo
+                    string text = DigestResponse.Replace(msg?.ToString() ?? "", "$1=\"***\"");
+                    lock (gate)
+                    {
+                        var fi = new System.IO.FileInfo(file);
+                        if (fi.Exists && fi.Length > 2_000_000)
+                            System.IO.File.Move(file, System.IO.Path.ChangeExtension(file, ".old.log"), true);
+                        System.IO.File.AppendAllText(file, $"--- {DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {dir} {a} <-> {b}\r\n{text}\r\n");
+                    }
+                }
                 catch { /* ignore */ }
             }
             t.SIPRequestInTraceEvent += (l, r, req) => W("recebido", l, r, req);
