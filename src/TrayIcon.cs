@@ -37,8 +37,11 @@ namespace IntercomWin
             _dnd = new WinForms.ToolStripMenuItem("Não perturbe", null, (_, _) => _app.ToggleDoNotDisturb());
             _startup = new WinForms.ToolStripMenuItem("Iniciar com o Windows", null, (_, _) => AutoStart.Set(!AutoStart.IsEnabled()));
 
+            var autoUpdate = new WinForms.ToolStripMenuItem("Atualizar automaticamente", null, (_, _) => _app.ToggleAutoUpdate());
+
             menu.Items.AddRange(new WinForms.ToolStripItem[]
             {
+                new WinForms.ToolStripMenuItem("IntercomWin  v" + Updater.CurrentText) { Enabled = false },
                 _status,
                 new WinForms.ToolStripSeparator(),
                 open,
@@ -46,6 +49,8 @@ namespace IntercomWin
                 new WinForms.ToolStripSeparator(),
                 _dnd,
                 _startup,
+                autoUpdate,
+                new WinForms.ToolStripMenuItem("Procurar atualizações", null, (_, _) => _app.CheckForUpdates()),
                 new WinForms.ToolStripMenuItem("Abrir pasta de dados (log)", null, (_, _) => Native.OpenUri(Settings.Folder)),
                 new WinForms.ToolStripSeparator(),
                 new WinForms.ToolStripMenuItem("Sair", null, (_, _) => _app.Quit())
@@ -56,6 +61,7 @@ namespace IntercomWin
                 RebuildShortcuts(menu, open);
                 _dnd.Checked = App.Settings.DoNotDisturb;
                 _startup.Checked = AutoStart.IsEnabled();
+                autoUpdate.Checked = App.Settings.AutoUpdate;
             };
 
             _icon = new WinForms.NotifyIcon

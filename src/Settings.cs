@@ -74,6 +74,9 @@ namespace IntercomWin
         /// <summary>"Últimas chamadas" aberto na janela principal (recolhido = janela mais baixa).</summary>
         [JsonPropertyName("historicoAberto")] public bool HistoryOpen { get; set; } = true;
 
+        /// <summary>Ao abrir (e a cada 6 h) procura versão nova no GitHub e instala sozinho (só na cópia instalada pelo MSI; nunca durante uma chamada).</summary>
+        [JsonPropertyName("atualizarAutomaticamente")] public bool AutoUpdate { get; set; } = true;
+
         [JsonIgnore]
         public string Password
         {

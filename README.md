@@ -112,6 +112,16 @@ O histórico fica em `historico.json`, o log em `log.txt` e as mensagens SIP em 
 | `toque`, `volumeToque` | Campainha |
 | `naoPerturbe` | Recusa as chamadas sem tocar |
 | `historicoAberto` | "Últimas chamadas" aberto (`true`) ou recolhido na janela principal |
+| `atualizarAutomaticamente` | Procura versão nova no GitHub ao abrir e a cada 6 h e instala sozinho (padrão `true`) |
+
+### Atualização automática
+
+Uns 20 segundos depois de abrir, e depois a cada 6 horas, o IntercomWin consulta a última [Release](https://github.com/jeansf/IntercomWin/releases) no GitHub. Se houver versão nova, ele avisa com uma notificação, baixa o MSI, confere o tamanho e o SHA-256 informados pelo GitHub e instala em silêncio. O app fecha e reabre já atualizado (a janela só volta se estava aberta). **Nunca durante uma chamada**: se houver ligação em andamento, ele espera e tenta de novo em 10 minutos.
+
+- Para checar na hora: menu da bandeja › **Procurar atualizações**. A versão instalada aparece no topo do menu.
+- Para desligar: Configurações › Geral › **Atualizar automaticamente** (ou o mesmo item no menu da bandeja).
+- Só a cópia instalada pelo MSI se atualiza. Quem roda o IntercomWin compilado na própria máquina (`dist\`) só recebe o aviso de que há versão nova.
+- O GitHub só deixa consultar as Releases sem login se o repositório for **público**.
 
 ## Problemas comuns
 

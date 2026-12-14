@@ -73,6 +73,9 @@ namespace IntercomWin
 
             AutoStartSwitch.IsChecked = AutoStart.IsEnabled();
             DndSwitch.IsChecked = s.DoNotDisturb;
+            AutoUpdateSwitch.IsChecked = s.AutoUpdate;
+            VersionText.Text = "Ao abrir e a cada 6 horas, procura uma versão nova no GitHub e instala sozinho (nunca durante uma chamada). Versão atual: "
+                + Updater.CurrentText + (Updater.IsInstalledCopy ? "." : " (cópia de desenvolvimento: não se atualiza).");
             ApplyMode();
             ApplyVideo();
         }
@@ -110,6 +113,7 @@ namespace IntercomWin
                 RingVolume = (int)Math.Round(RingVolumeSlider.Value),
                 DoNotDisturb = DndSwitch.IsChecked == true,
                 HistoryOpen = App.Settings.HistoryOpen, // não tem campo aqui: é o recolher da janela principal
+                AutoUpdate = AutoUpdateSwitch.IsChecked == true,
             };
             s.Password = PassBox.Password;
             s.VideoPassword = VideoPassBox.Password;

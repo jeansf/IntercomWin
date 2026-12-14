@@ -17,6 +17,7 @@ namespace IntercomWin
         MainWindow? _main;
         SettingsWindow? _settings;
         CallWindow? _call;
+        Updater? _updater;
         readonly Ringer _ringer = new();
         CallState _lastCall = CallState.None;
 
@@ -101,6 +102,19 @@ namespace IntercomWin
 
             Phone.Start(Settings);
             bool trayOnly = e.Args.Any(a => a.Equals("--bandeja", StringComparison.OrdinalIgnoreCase));
+
+            // nunca atualiza no meio de uma chamada (fechar o app derrubaria a ligação): adia 10 min
+            _updater = new Updater(() => Settings.AutoUpdate, Notify, Quit,
+                inUse: () => Phone.Call != CallState.None,
+                windowOpen: () => _main?.IsVisible == true);
+            _updater.Start();
+            // o MSI reabre o app sem argumentos: depois de uma atualização automática, só reabre a janela se ela estava aberta
+            if (Updater.TakeUpdatedMarker(out bool windowWasOpen))
+            {
+                trayOnly = !windowWasOpen;
+                Notify("IntercomWin atualizado", "Versão " + Updater.CurrentText + " instalada.");
+            }
+
             if (!trayOnly) ShowMain();
             if (!Settings.IsConfigured) OpenSettings();
         }
@@ -212,6 +226,18 @@ namespace IntercomWin
         {
             var s = Settings.Clone();
             s.DoNotDisturb = !s.DoNotDisturb;
+            SaveSettings(s);
+        }
+
+        /// <summary>Aviso do próprio app (balão da bandeja), usado pelo atualizador.</summary>
+        internal void Notify(string title, string body) => _tray?.Balloon(title, body);
+
+        internal void CheckForUpdates() => _ = _updater?.CheckAsync(manual: true);
+
+        internal void ToggleAutoUpdate()
+        {
+            var s = Settings.Clone();
+            s.AutoUpdate = !s.AutoUpdate;
             SaveSettings(s);
         }
 

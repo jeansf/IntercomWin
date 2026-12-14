@@ -80,6 +80,7 @@ Start-Process ".\dist\IntercomWin.exe"
 | `SelfTest.cs`, `DemoCapture.cs` | Modos escondidos (acima). |
 | `Theme.xaml` | Tema dos irmãos + `CallBtn` (botão redondo com legenda no `Tag`), pincéis `Green`/`Red`. |
 | `Native.cs` | Moldura escura, janela sem ativação, piscar, abrir URI, `AutoStart`. |
+| `Updater.cs` | Atualização automática pelo GitHub (mesmo código do NotchyWin, AudioWin e SecurityWin; só mudam `AppName` e o namespace): 20 s após abrir e a cada 6 h lê `releases/latest` de `jeansf/IntercomWin`, compara com a versão do exe (`-p:Version`), baixa o `.msi` para `%TEMP%\IntercomWin-update`, confere tamanho e `digest` SHA-256, grava a marca `%TEMP%\IntercomWin-atualizado.txt` (versão + se a janela estava aberta), roda `msiexec /i … /qn` e chama `App.Quit()`. **Nunca durante uma chamada** (`inUse` = `Phone.Call != None`: adia 10 min, conferido antes e depois do download). O MSI reabre sem `--bandeja`: `TakeUpdatedMarker` mantém na bandeja se a janela estava fechada e avisa "atualizado". Só atualiza a cópia instalada (`HKCU\Software\IntercomWin\InstallPath`). Opção `atualizarAutomaticamente` (Configurações › Geral e menu da bandeja), "Procurar atualizações" e versão no topo do menu; avisos por `TrayIcon.Balloon`. **A API pública do GitHub só enxerga Releases de repositório público** (privado = 404, logado). |
 
 ## Histórico
 
@@ -90,3 +91,5 @@ Ao fazer uma mudança relevante, acrescente uma linha neste histórico.
 - 2026-12-14: corrigido "não disca": ramal curto virava `sip:71` (IPAddress.TryParse), From `anonymous.invalid`, OPTIONS sem resposta. Novo `sip.log` permanente e `--teste-ligar`. Testado ligando de verdade para o TVIP (71) pela central real (Issabel na nuvem).
 - 2026-12-14: janela principal sem o contorno extra (agora `WindowChrome` sólida, como o SecurityWin).
 - 2026-12-14: "Últimas chamadas" recolhível (lembrado em `historicoAberto`, selo de perdidas, janela encolhe).
+- 2026-12-14: histórico do git reescrito (force push) antes de abrir o repositório: autor com e-mail noreply (o repo tem `user.email` local = `jeansf@users.noreply.github.com`; nunca comitar com o Gmail). Backup do histórico antigo em `Downloads\_backup-git` (fora do repo).
+- 2026-12-14: atualização automática pelas Releases do GitHub (`Updater.cs`, opção `atualizarAutomaticamente` em Configurações › Geral, "Procurar atualizações", versão no topo do menu da bandeja; adia durante chamada).

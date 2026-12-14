@@ -419,6 +419,18 @@
                                 </StackPanel>
                                 <CheckBox x:Name="DndSwitch" Grid.Column="1" Style="{StaticResource Switch}" />
                             </Grid>
+                            <Border Height="1" Background="{StaticResource Line}" Margin="16,0" />
+                            <Grid Style="{StaticResource Row}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                    <TextBlock Text="Atualizar automaticamente" Style="{StaticResource RowTitle}" />
+                                    <TextBlock x:Name="VersionText" Style="{StaticResource RowDesc}" />
+                                </StackPanel>
+                                <CheckBox x:Name="AutoUpdateSwitch" Grid.Column="1" Style="{StaticResource Switch}" />
+                            </Grid>
                         </StackPanel>
                     </Border>
                 </StackPanel>
